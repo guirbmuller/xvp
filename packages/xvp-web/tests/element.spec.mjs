@@ -1131,3 +1131,21 @@ test('on a phone the first touch plays, and nothing small is in the way', async 
     await page.close()
   }
 })
+
+test('a keyboard user can pause after reaching the last or first title', async ({ page }) => {
+  await place(page, '<xvp-player muted></xvp-player>')
+  await ask(
+    page,
+    (player, url) => player.open([{ source: url + '/first.mp4' }, { source: url + '/second.mp4' }]),
+    host.url,
+  )
+  await page.locator('#play').click()
+  for (const control of ['#next', '#previous']) {
+    await page.locator(control).press('Enter')
+    await expect(page.locator('#play')).toBeFocused()
+    await expect.poll(() => state(page)).toBe('playing')
+    await page.keyboard.press('k')
+    await expect.poll(() => state(page)).toBe('paused')
+    await page.keyboard.press('k')
+  }
+})

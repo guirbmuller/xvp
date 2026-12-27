@@ -691,6 +691,8 @@ export class Interface {
   render() {
     const { media } = this
     if (this.life.signal.aborted) return
+    const root = this.view.stage.getRootNode() as ShadowRoot
+    const button = root.activeElement?.closest('button:focus-visible')
     if (media.stage === 'opening' && this.gathered !== media.turn) {
       this.gathered = media.turn
       void this.readChapters()
@@ -711,6 +713,16 @@ export class Interface {
       }, this.due - now)
     }
     this.renderState()
+    // A keyboard press can hide its button or disable it at the end of a list.
+    const { play } = this.view
+    if (
+      button &&
+      (button.matches(':disabled') || !button.getClientRects().length) &&
+      (!root.activeElement || root.activeElement === button) &&
+      !play.disabled &&
+      play.getClientRects().length
+    )
+      play.focus({ preventScroll: true })
     this.follow(now)
     this.announce()
   }
@@ -860,7 +872,6 @@ export class Interface {
     // The large button waits for the first press, and for the one after the end.
     const resting = !wanted && !floating && !audioOnly && stage !== 'empty' && stage !== 'failed'
     const action = wanted ? 'pause' : ended ? 'replay' : 'play'
-    const { activeElement } = view.stage.getRootNode() as ShadowRoot
     hide(view.start, !resting || (started && (this.thumb || !ended)))
     face(
       view.start,
@@ -869,10 +880,6 @@ export class Interface {
     )
     face(view.play, action, transport[action])
     view.play.disabled = stage === 'empty'
-    // The focus moves on from a button that goes away.
-    const pressed = activeElement === view.start && view.start.hidden
-    const retried = activeElement === view.retry && !media.failure
-    if (pressed || retried) view.play.focus({ preventScroll: true })
 
     hide(view.previous, count < 2)
     hide(view.next, count < 2)
