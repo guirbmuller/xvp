@@ -20,6 +20,7 @@ private constructor(
     public val id: String,
     private val look: (Context, PlayerState) -> Pair<String, Int>,
     internal val press: (XvpPlayer) -> Unit,
+    internal val seek: Duration = Duration.ZERO,
 ) {
     /**
      * A button of your own. If it changes, such as a heart that is full after a tap, give the session a new list.
@@ -92,6 +93,7 @@ private constructor(
                 "${PREFIX}SEEK_BACK",
                 { context, _ -> context.seconds(R.plurals.xvp_session_seek_back, by) to R.drawable.xvp_session_seek_back },
                 { it.seekBy(-by) },
+                seek = -by,
             )
         }
 
@@ -104,6 +106,7 @@ private constructor(
                     context.seconds(R.plurals.xvp_session_seek_forward, by) to R.drawable.xvp_session_seek_forward
                 },
                 { it.seekBy(by) },
+                seek = by,
             )
         }
 

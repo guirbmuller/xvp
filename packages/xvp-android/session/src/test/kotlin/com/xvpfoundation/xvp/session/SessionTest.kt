@@ -205,6 +205,27 @@ class SessionTest {
     }
 
     @Test
+    fun headsetUsesTheCurrentButtonsInEachDirection() =
+        stage(buttons = listOf(SessionButton.seekBack(15.seconds), SessionButton.seekForward(30.seconds))) {
+            play("a")
+            ask { onPause() }
+            ask { onSeekTo(60_000) }
+            ask { onRewind() }
+            assertEquals(45, player.position().inWholeSeconds)
+            ask { onSeekTo(60_000) }
+            ask { onFastForward() }
+            assertEquals(90, player.position().inWholeSeconds)
+            session.buttons = listOf(SessionButton.seekBack(20.seconds))
+            ask { onRewind() }
+            assertEquals(70, player.position().inWholeSeconds)
+            ask { onFastForward() }
+            assertEquals(80, player.position().inWholeSeconds)
+            session.buttons = emptyList()
+            ask { onRewind() }
+            assertEquals(70, player.position().inWholeSeconds)
+        }
+
+    @Test
     fun othersControlThePlayer() = stage {
         play("a", "b", "c")
         ask { onPause() }

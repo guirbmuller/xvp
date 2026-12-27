@@ -52,9 +52,13 @@ internal class Commands(session: PlaybackSession) : MediaSession.Callback() {
 
     override fun onSkipToPrevious(): Unit = tell { player.previous() }
 
-    override fun onFastForward(): Unit = tell { player.seekBy(10.seconds) }
+    override fun onFastForward(): Unit = tell {
+        player.seekBy(buttons.find { it.seek.isPositive() }?.seek ?: 10.seconds)
+    }
 
-    override fun onRewind(): Unit = tell { player.seekBy(-10.seconds) }
+    override fun onRewind(): Unit = tell {
+        player.seekBy(buttons.find { it.seek.isNegative() }?.seek ?: -10.seconds)
+    }
 
     override fun onSeekTo(pos: Long): Unit = tell {
         val progress = player.progress()
