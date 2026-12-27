@@ -145,7 +145,7 @@ impl Rendition {
             property("EssentialProperty", scheme, &grid);
         }
         let label = plain(&self.label);
-        if kind == "text" {
+        if matches!(kind, "text" | "audio") {
             let _ = write!(out, "<Label>{label}</Label>");
         }
         let _ = write!(
@@ -279,6 +279,37 @@ mod tests {
             }
         }
         film
+    }
+
+    #[test]
+    fn audio_labels_survive_a_download() {
+        let film = read(
+            r#"<MPD mediaPresentationDuration="PT6S"><Period>
+          <AdaptationSet mimeType="video/mp4" codecs="avc1.4d400c"><Label>Film</Label>
+            <Representation id="v" height="720"><SegmentTemplate duration="2" media="v$Number$"/></Representation>
+          </AdaptationSet>
+          <AdaptationSet mimeType="audio/mp4" codecs="mp4a.40.2" lang="en"><Label>English</Label>
+            <Representation id="a"><SegmentTemplate duration="2" media="a$Number$"/></Representation>
+          </AdaptationSet>
+          <AdaptationSet mimeType="audio/mp4" codecs="mp4a.40.2" lang="en"><Label>Other</Label>
+            <Representation id="b"><Label> Director's commentary &amp; &lt;more&gt; </Label>
+            <SegmentTemplate duration="2" media="b$Number$"/></Representation>
+          </AdaptationSet>
+          <AdaptationSet mimeType="audio/mp4" codecs="mp4a.40.2" lang="fr"><Label> </Label>
+            <Representation id="c"><SegmentTemplate duration="2" media="c$Number$"/></Representation>
+          </AdaptationSet>
+          <AdaptationSet mimeType="audio/mp4" codecs="mp4a.40.2">
+            <Representation id="d"><SegmentTemplate duration="2" media="d$Number$"/></Representation>
+          </AdaptationSet></Period></MPD>"#,
+        );
+        let period = &film.periods[0];
+        assert_eq!(period.video[0].label, "720p");
+        assert_eq!(period.audio[0].label, "English");
+        assert_eq!(period.audio[1].label, "Director's commentary & <more>");
+        assert_eq!(period.audio[2].label, "fr");
+        assert_eq!(period.audio[3].label, "d");
+        let expected = told(&film);
+        assert_eq!(told(&read(&relocated(film).text())), expected);
     }
 
     #[test]

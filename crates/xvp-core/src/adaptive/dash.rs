@@ -720,7 +720,10 @@ fn rendition<'a, 'input>(
         }
         format!("{mime}; codecs=\"{codec}\"")
     };
-    let label = if text_mime.is_some() {
+    let label = if text_mime.is_some()
+        || inherited("contentType") == Some("audio")
+        || mime.starts_with("audio/")
+    {
         text::label(rep, &language, shared)
     } else if let Some(height) = inherited("height") {
         format!("{}p", integer(height)?)
