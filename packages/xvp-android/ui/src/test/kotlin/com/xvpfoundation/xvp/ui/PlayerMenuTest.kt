@@ -158,6 +158,16 @@ class PlayerMenuTest {
     }
 
     @Test
+    fun repeatAndSubtitlesHaveSeparateOffLabelsInFrench() {
+        stage.play(device = Device.Tablet, language = "fr")
+        open(MenuPage.Repeat)
+        rule.onNodeWithText("Ne pas répéter").assertIsSelected()
+        choose("Ne pas répéter")
+        stage.button(R.string.xvp_subtitles).performClick()
+        rule.onNodeWithText("Désactivés").assertIsSelected()
+    }
+
+    @Test
     fun oneItemCanRepeatAndAPlaylistAsAWhole() {
         val player = stage.play(device = Device.Tablet).player
         open(MenuPage.Repeat)

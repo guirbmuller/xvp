@@ -51,6 +51,7 @@
     <string name="xvp_repeat">Repetir</string>
     <string name="xvp_repeat_one">Este título</string>
     <string name="xvp_repeat_all">Todo</string>
+    <string name="xvp_repeat_off">No repetir</string>
     <string name="xvp_off">Desactivados</string>
     <string name="xvp_automatic">Automática</string>
     <string name="xvp_automatic_now">Automática (%1$s)</string>

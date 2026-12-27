@@ -49,6 +49,7 @@
     <string name="xvp_repeat">Wiederholen</string>
     <string name="xvp_repeat_one">Diesen Titel</string>
     <string name="xvp_repeat_all">Alle</string>
+    <string name="xvp_repeat_off">Aus</string>
     <string name="xvp_off">Aus</string>
     <string name="xvp_automatic">Automatisch</string>
     <string name="xvp_automatic_now">Automatisch (%1$s)</string>

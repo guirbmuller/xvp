@@ -57,6 +57,7 @@
     <string name="xvp_repeat">تكرار</string>
     <string name="xvp_repeat_one">هذا المقطع</string>
     <string name="xvp_repeat_all">الكل</string>
+    <string name="xvp_repeat_off">إيقاف</string>
     <string name="xvp_off">إيقاف</string>
     <string name="xvp_automatic">تلقائي</string>
     <string name="xvp_automatic_now">تلقائي (%1$s)</string>

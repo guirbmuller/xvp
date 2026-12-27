@@ -58,6 +58,7 @@
     <string name="xvp_repeat_one">This one</string>
     <!-- The whole playlist -->
     <string name="xvp_repeat_all">All</string>
+    <string name="xvp_repeat_off">Off</string>
     <string name="xvp_off">Off</string>
     <string name="xvp_automatic">Auto</string>
     <!-- The quality that the player has chosen, such as: Auto (1080p) -->

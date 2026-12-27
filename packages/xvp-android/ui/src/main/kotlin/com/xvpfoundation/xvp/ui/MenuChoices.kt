@@ -133,7 +133,7 @@ internal class MenuChoices(
     private fun repeats(): List<Choice> {
         val all = if (state.queue.items.size > 1) R.string.xvp_repeat_all else null
         return listOfNotNull(
-            Choice(context.getString(R.string.xvp_off), state.queue.repeat == Repeat.Off) {
+            Choice(context.getString(R.string.xvp_repeat_off), state.queue.repeat == Repeat.Off) {
                 player.setRepeat(Repeat.Off)
             },
             Choice(context.getString(R.string.xvp_repeat_one), state.queue.repeat == Repeat.One) {
