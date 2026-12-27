@@ -752,6 +752,10 @@ export class Interface {
           ? timeline.time(position)
           : clock(position),
     )
+    const time = live
+      ? view.current.textContent
+      : `${view.current.textContent} / ${view.duration.textContent}, ${view.time.dataset.tip}`
+    if (view.time.ariaLabel !== time) view.time.ariaLabel = time
     write(view.chapter, live ? '' : (timeline.chapterAt(position)?.title ?? ''))
   }
 
@@ -765,7 +769,8 @@ export class Interface {
     hide(view.cc, !list.length)
     view.cc.classList.toggle('on', on)
     view.cc.ariaPressed = String(on)
-    face(view.cc, 'captions', this.words.say(on ? 'subtitlesOff' : 'subtitlesOn'))
+    view.cc.ariaHasPopup = list.length >= 2 ? 'menu' : null
+    face(view.cc, 'captions', this.words.say('subtitles'))
 
     const { activeMarker } = (ready && media.now) || {}
     hide(view.skip, !activeMarker)

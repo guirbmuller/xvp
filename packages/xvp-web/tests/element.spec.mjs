@@ -323,6 +323,21 @@ test('tracks bring subtitles, chapters and pictures, also later', async ({ page 
       ${track('pictures', 'kind="metadata" label="thumbnails"')}
     </xvp-player>`,
   )
+  const captions = page.locator('#cc')
+  await expect(captions).toHaveAccessibleName('Subtitles')
+  await expect(captions).not.toHaveAttribute('aria-haspopup', 'menu')
+  const time = page.locator('#time')
+  await expect(time).toHaveAccessibleName(/\d+:\d\d \/ \d+:\d\d, Show the time left/)
+  await time.click()
+  await expect(time).toHaveAccessibleName(/Show the time so far/)
+  await ask(page, (player) => {
+    player.lang = 'es'
+  })
+  await expect(captions).toHaveAccessibleName('Subtítulos')
+  await expect(time).toHaveAccessibleName(/Mostrar el tiempo transcurrido/)
+  await ask(page, (player) => {
+    player.lang = 'en'
+  })
   const cue = page.locator('[data-xvp-captions]')
   await expect(cue).toHaveText('Hello')
   const { x, y, width } = await page.locator('#timeline').boundingBox()
@@ -1016,6 +1031,8 @@ test('the words of an alien are on from the start, and others once the viewer wa
     })
   await expect.poll(shown).toBe('Aliens')
   const cc = page.locator('#cc')
+  await expect(cc).toHaveAccessibleName('Subtitles')
+  await expect(cc).toHaveAttribute('aria-haspopup', 'menu')
   await expect(cc).toHaveAttribute('aria-pressed', 'false')
   // The key turns on what the viewer reads, and off all but these.
   await page.locator('#play').press('c')
