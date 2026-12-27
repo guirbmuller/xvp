@@ -230,7 +230,7 @@ impl Opening {
             }
             (4, _) => {
                 let data = body(MAX_COMMENTS)?;
-                comments::read(data, &mut self.tags);
+                comments::read(data, &mut self.tags, &mut self.labels.chapters);
                 if let Some(speakers) = comments::speakers(data) {
                     wave::place(&mut self.track, speakers);
                 }

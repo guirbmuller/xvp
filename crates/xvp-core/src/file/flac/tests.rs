@@ -754,3 +754,29 @@ fn a_length_without_sense_does_no_harm() {
         damage::lengths(&bytes);
     }
 }
+
+#[test]
+fn chapters_in_vorbis_comments_end_at_the_next_start_or_the_file_end() {
+    let info = Info { rate: 8192, ..INFO };
+    let tags = comments::block(&[
+        "chapter002=00:00:03.000",
+        "CHAPTER002NAME=Two",
+        "CHAPTER001=00:00:00.000",
+        "chapter001name=One",
+        "CHAPTER003=bad",
+        "CHAPTER0004=00:00:04.000",
+    ]);
+    let frames = fixed(&info, 12);
+    let bytes = build(&info, &[block(4, &tags)], &frames);
+    let file = follow(&bytes, false).0.unwrap();
+    let chapters = &file.about().chapters;
+    let times: Vec<_> = chapters
+        .iter()
+        .map(|c| (c.start, c.end, c.title.as_str()))
+        .collect();
+    assert_eq!(times, [(0., 3., "One"), (3., 6., "Two")]);
+    let tags = comments::block(&["CHAPTER01=00:00:01.000"]);
+    let bytes = build(&info, &[block(4, &tags)], &frames);
+    let file = follow(&bytes, false).0.unwrap();
+    assert_eq!(file.about().chapters[0].title, "");
+}

@@ -13,6 +13,47 @@ pub struct Labels {
     cover: Option<(Part, bool)>,
 }
 
+// One comment has the start of a chapter and another one its name: `CHAPTER01` and
+// `CHAPTER01NAME`.
+pub fn chapter(chapters: &mut Vec<(u16, Chapter)>, rest: &str, value: &[u8]) {
+    let count = rest.bytes().take_while(u8::is_ascii_digit).count();
+    let Some((number, rest)) = rest.split_at_checked(count).filter(|_| count <= 3) else {
+        return;
+    };
+    let (Ok(number), Ok(value)) = (number.parse(), std::str::from_utf8(value)) else {
+        return;
+    };
+    let mut entries = chapters.iter_mut();
+    let known = entries.find(|(known, _)| *known == number);
+    match (rest, known, seconds(value)) {
+        ("", None, Some(start)) => {
+            let chapter = Chapter {
+                start,
+                end: start,
+                title: String::new(),
+            };
+            chapters.push((number, chapter));
+        }
+        ("NAME", Some((_, chapter)), _) => value.clone_into(&mut chapter.title),
+        _ => {}
+    }
+}
+
+/// A time such as `01:02:03.456`.
+fn seconds(value: &str) -> Option<f64> {
+    let mut parts = value.trim().split(':');
+    let (hours, minutes, seconds) = (parts.next()?, parts.next()?, parts.next()?);
+    let hours: u16 = hours.parse().ok()?;
+    let minutes: u16 = minutes.parse().ok()?;
+    let plain = |byte: u8| byte.is_ascii_digit() || byte == b'.';
+    let seconds: f64 = Some(seconds)
+        .filter(|s| s.bytes().all(plain))?
+        .parse()
+        .ok()?;
+    let whole = f64::from(hours) * 3600. + f64::from(minutes) * 60. + seconds;
+    parts.next().is_none().then_some(whole)
+}
+
 impl Labels {
     /// Whether the title is known. Nobody waits for the rest.
     pub fn is_named(&self) -> bool {

@@ -1,6 +1,6 @@
 //! Tags in the way of Vorbis: a row of names with values. RFC 9639, section 8.6.
 
-use crate::file::Tags;
+use crate::file::{Chapter, Tags, labels};
 
 /// The fields of each name, in the order of their worth.
 const FIELDS: [(&str, &str); 13] = [
@@ -20,8 +20,19 @@ const FIELDS: [(&str, &str); 13] = [
 ];
 
 /// Take in the tags of a block. It can end early.
-pub fn read(data: &[u8], tags: &mut Tags) {
+pub fn read(data: &[u8], tags: &mut Tags, chapters: &mut Vec<Chapter>) {
     let comments: Vec<_> = Comments::new(data).collect();
+    let mut numbered = Vec::new();
+    for &(name, value) in &comments {
+        if let Some((prefix, rest)) = name.split_at_checked(7)
+            && prefix.eq_ignore_ascii_case(b"CHAPTER")
+            && rest.len() <= 7
+            && let Ok(rest) = std::str::from_utf8(rest)
+        {
+            labels::chapter(&mut numbered, &rest.to_ascii_uppercase(), value);
+        }
+    }
+    chapters.extend(numbered.into_iter().map(|(_, chapter)| chapter));
     let value = |name: &str| {
         let own = |(known, _): &&(&[u8], &[u8])| known.eq_ignore_ascii_case(name.as_bytes());
         let found = comments.iter().find(own);
@@ -106,7 +117,7 @@ pub mod tests {
 
     fn read(data: &[u8]) -> Vec<(&'static str, String)> {
         let mut tags = Tags::default();
-        super::read(data, &mut tags);
+        super::read(data, &mut tags, &mut Vec::new());
         tags.text
     }
 
