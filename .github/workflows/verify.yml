@@ -1,0 +1,90 @@
+name: Verify Android playback controls
+on:
+  push:
+    branches: [checks/android-controls]
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: "05131bd2a5624323460eaa711fe46d0ddab0665f"
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Prepare SDK and tools
+        shell: bash
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          java -version
+          gradle --version
+          ls "$ANDROID_HOME/ndk" "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
+          if [[ ! -d "$ANDROID_HOME/ndk/29.0.14206865" || ! -d "$ANDROID_HOME/platforms/android-37" || ! -d "$ANDROID_HOME/build-tools/36.0.0" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0" "ndk;29.0.14206865" </dev/null
+          fi
+          sudo apt-get update -q
+          sudo apt-get install -qy meson nasm
+          rustup target add aarch64-linux-android x86_64-linux-android
+          git fetch --no-tags --depth=2 https://github.com/guirbmuller/xvp.git f55bb7fd33dd31382ddd4a343a5f18ac3af076f3 68d70fe1405579aa226b752e916372e07370e3ff f97f3d99af690a860b48e30c2aac2e41cae229dd 765d38feaac90008329684f93770acec8af43cad
+      - name: Build native libraries for both Android ABIs
+        run: cargo xtask android --out "$PWD/target/xvp-android/libraries"
+      - name: Test each patch in isolation
+        shell: bash
+        run: |
+          libs="$PWD/target/xvp-android/libraries"
+          failed=0
+          verify() {
+            local sha="$1" module="$2" cls="$3" method="$4"
+            echo "::group::Regression on the parent of $sha"
+            git switch --detach "$sha"
+            git restore --source=HEAD^ --worktree -- "packages/xvp-android/$module/src/main"
+            check() {
+              gradle -p packages/xvp-android ":$module:testDebugUnitTest" "-PxvpLibraries=$libs" --console=plain "$@"
+            }
+            if check --tests "*$cls.$method" > "$RUNNER_TEMP/$cls.log" 2>&1; then
+              echo "Unexpected pass on the parent"
+              failed=1
+            elif ! grep -E 'tests? completed, [1-9][0-9]* failed| FAILED$' "$RUNNER_TEMP/$cls.log" | grep -Ev '^> Task|^BUILD FAILED' ; then
+              echo "Could not confirm regression"
+              failed=1
+            fi
+            tail -45 "$RUNNER_TEMP/$cls.log"
+            echo "::endgroup::"
+            git restore --worktree -- "packages/xvp-android/$module/src/main"
+            git diff --exit-code
+            echo "::group::Full $module suite at $sha"
+            if ! check; then failed=1; fi
+            echo "::endgroup::"
+            if ! python3 - "$module" "$method" <<'PY'
+          import glob, xml.etree.ElementTree as E, sys
+          mod, method=sys.argv[1:]
+          files=glob.glob(f'packages/xvp-android/{mod}/build/test-results/testDebugUnitTest/TEST-*.xml')
+          tests=[t for f in files for t in E.parse(f).getroot().iter('testcase')]
+          hits=[t for t in tests if method in t.get('name','')]
+          bad=[t for t in tests if t.find('failure') is not None or t.find('error') is not None]
+          print(mod, len(tests), 'tests,', len(bad), 'failures,', sum(t.find('skipped') is not None for t in tests),'skipped')
+          for t in hits+bad: print(t.attrib, ''.join(t.itertext())[:1000])
+          assert hits and not bad and all(t.find('skipped') is None for t in hits)
+          PY
+            then failed=1; fi
+          }
+          verify f55bb7fd33dd31382ddd4a343a5f18ac3af076f3 ui PlayerKeysTest traditionalChineseInTaiwan
+          verify 68d70fe1405579aa226b752e916372e07370e3ff ui PlayerTimelineTest forAScreenReaderALiveStreamCountsBackFromNow
+          verify f97f3d99af690a860b48e30c2aac2e41cae229dd session SessionTest headsetUsesTheCurrentButtonsInEachDirection
+          verify 765d38feaac90008329684f93770acec8af43cad ui PlayerMenuTest repeatAndSubtitlesHaveSeparateOffLabelsInFrench
+          exit "$failed"
+      - name: Check the Android SDK and app with all four changes
+        if: "!cancelled()"
+        shell: bash
+        run: |
+          git switch --detach 05131bd2a5624323460eaa711fe46d0ddab0665f
+          for sha in f55bb7fd33dd31382ddd4a343a5f18ac3af076f3 68d70fe1405579aa226b752e916372e07370e3ff f97f3d99af690a860b48e30c2aac2e41cae229dd 765d38feaac90008329684f93770acec8af43cad; do
+            git diff "$sha^" "$sha" | git apply -
+          done
+          npm run check -- android
