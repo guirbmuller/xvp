@@ -30,6 +30,7 @@
     <string name="xvp_hide_controls">Steuerung ausblenden</string>
     <string name="xvp_position">Wiedergabeposition</string>
     <string name="xvp_position_of">%1$s von %2$s</string>
+    <string name="xvp_behind_live">%1$s hinter der Liveübertragung</string>
     <string name="xvp_loading">Wird geladen</string>
     <string name="xvp_volume">Lautstärke</string>
     <string name="xvp_brightness">Helligkeit</string>

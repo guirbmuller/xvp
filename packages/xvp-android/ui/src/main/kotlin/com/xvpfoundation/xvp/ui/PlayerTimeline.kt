@@ -125,7 +125,7 @@ private fun Modifier.spoken(state: TimelineState): Modifier {
                     resources.getString(R.string.xvp_position_of, place.asWords(locale), state.length.asWords(locale))
                 }
                 0 -> live
-                else -> (TimelineState.SpokenStep * -behind).asWords(locale)
+                else -> resources.getString(R.string.xvp_behind_live, (TimelineState.SpokenStep * behind).asWords(locale))
             }
         // Without the number of steps, one swipe would go through a twentieth of the film.
         progressBarRangeInfo = ProgressBarRangeInfo(step.toFloat(), 0f..steps.toFloat(), steps - 1)

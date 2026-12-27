@@ -34,6 +34,7 @@
     <string name="xvp_position">Playback position</string>
     <!-- Such as: 3 minutes of 10 minutes -->
     <string name="xvp_position_of">%1$s of %2$s</string>
+    <string name="xvp_behind_live">%1$s behind live</string>
     <string name="xvp_loading">Loading</string>
     <string name="xvp_volume">Volume</string>
     <string name="xvp_brightness">Brightness</string>

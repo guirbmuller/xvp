@@ -208,7 +208,11 @@ class PlayerTimelineTest {
         assertEquals("LIVE", spoken())
         player.seekBy((-5).minutes)
         stage.wait(1.seconds)
-        assertTrue(checkNotNull(spoken()).startsWith("-5 minutes"), spoken())
+        val words = checkNotNull(spoken())
+        assertTrue(words.startsWith("5 minutes") && words.endsWith(" behind live"), words)
+        player.seekToLive()
+        stage.wait(1.seconds)
+        assertEquals("LIVE", spoken())
     }
 
     private fun spoken() = bar.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)

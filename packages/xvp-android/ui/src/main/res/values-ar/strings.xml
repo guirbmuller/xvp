@@ -38,6 +38,7 @@
     <string name="xvp_hide_controls">إخفاء عناصر التحكم في التشغيل</string>
     <string name="xvp_position">موضع التشغيل</string>
     <string name="xvp_position_of">%1$s من %2$s</string>
+    <string name="xvp_behind_live">متأخر عن البث المباشر بمقدار %1$s</string>
     <string name="xvp_loading">جارٍ التحميل</string>
     <string name="xvp_volume">مستوى الصوت</string>
     <string name="xvp_brightness">السطوع</string>

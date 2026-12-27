@@ -32,6 +32,7 @@
     <string name="xvp_hide_controls">Ocultar controles de reproducción</string>
     <string name="xvp_position">Posición de reproducción</string>
     <string name="xvp_position_of">%1$s de %2$s</string>
+    <string name="xvp_behind_live">%1$s de retraso respecto al directo</string>
     <string name="xvp_loading">Cargando</string>
     <string name="xvp_volume">Volumen</string>
     <string name="xvp_brightness">Brillo</string>

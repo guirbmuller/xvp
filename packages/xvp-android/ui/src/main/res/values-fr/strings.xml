@@ -32,6 +32,7 @@
     <string name="xvp_hide_controls">Masquer les commandes de lecture</string>
     <string name="xvp_position">Position de lecture</string>
     <string name="xvp_position_of">%1$s sur %2$s</string>
+    <string name="xvp_behind_live">%1$s de retard sur le direct</string>
     <string name="xvp_loading">Chargement</string>
     <string name="xvp_volume">Volume</string>
     <string name="xvp_brightness">Luminosité</string>
