@@ -1131,3 +1131,23 @@ test('on a phone the first touch plays, and nothing small is in the way', async 
     await page.close()
   }
 })
+
+test('contrast themes give the controls a solid surface', async ({ page }) => {
+  await place(page, `<xvp-player src="${host.url}/a.mp4"></xvp-player>`)
+  await expect.poll(() => state(page)).toBe('paused')
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme })
+    const mute = page.locator('#mute')
+    await mute.hover()
+    await expect(page.locator('#volume')).toBeVisible()
+    for (const id of ['#play', '#start', '#mute']) {
+      const colors = await page.locator(id).evaluate(async (button) => {
+        await Promise.all(button.getAnimations().map((animation) => animation.finished))
+        const { color, backgroundColor } = getComputedStyle(button)
+        return [color, backgroundColor]
+      })
+      expect(colors[0]).not.toBe(colors[1])
+      expect(colors[1]).toMatch(/^rgb\(/)
+    }
+  }
+})

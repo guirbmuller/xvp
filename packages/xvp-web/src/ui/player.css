@@ -1401,6 +1401,48 @@ kbd {
   }
 }
 @media (forced-colors: active) {
+  #stage button {
+    forced-color-adjust: none;
+    color: ButtonText;
+    background: ButtonFace;
+  }
+  button:focus-visible,
+  #volume:focus-visible {
+    outline: 2px solid Highlight;
+    box-shadow: 0 0 0 4px Canvas;
+  }
+  #cc.on {
+    background: Highlight;
+    color: HighlightText;
+  }
+  #cc.on path + path {
+    stroke: Highlight;
+  }
+  #volume {
+    forced-color-adjust: none;
+    background: ButtonFace;
+    &::-webkit-slider-runnable-track {
+      background: linear-gradient(
+        to right,
+        Highlight var(--amount, 0%),
+        GrayText var(--amount, 0%)
+      );
+    }
+    &::-moz-range-track {
+      background: GrayText;
+    }
+    &::-moz-range-progress {
+      background: Highlight;
+    }
+    &::-webkit-slider-thumb {
+      background: ButtonText;
+      border: 1px solid ButtonFace;
+    }
+    &::-moz-range-thumb {
+      background: ButtonText;
+      border: 1px solid ButtonFace;
+    }
+  }
   #track {
     forced-color-adjust: none;
     background: GrayText;
