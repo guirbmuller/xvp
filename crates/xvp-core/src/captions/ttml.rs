@@ -5,6 +5,8 @@ use crate::order::{rank, sort_by_key};
 use roxmltree::{Document, Node, ParsingOptions};
 
 const TT: &str = "http://www.w3.org/ns/ttml";
+const APRIL: &str = "http://www.w3.org/2006/04/ttaf1";
+const OCTOBER: &str = "http://www.w3.org/2006/10/ttaf1";
 const STYLE: &str = "http://www.w3.org/ns/ttml#styling";
 const SECOND: u64 = 1_000_000_000;
 const LIMIT: u64 = 1_000 * 3_600 * SECOND;
@@ -229,6 +231,10 @@ pub(super) fn sample(input: &str, end: f64) -> Option<Vec<Cue>> {
     document(input, Some(limit))
 }
 
+fn dfxp(ns: &str) -> bool {
+    matches!(ns, APRIL | OCTOBER)
+}
+
 fn document(input: &str, end: Option<u64>) -> Option<Vec<Cue>> {
     let doc = Document::parse_with_options(
         input,
@@ -241,7 +247,9 @@ fn document(input: &str, end: Option<u64>) -> Option<Vec<Cue>> {
     .ok()?;
     let root = doc.root_element();
     let ns = root.tag_name().namespace();
-    if root.tag_name().name() != "tt" || !matches!(ns, None | Some(TT)) {
+    if root.tag_name().name() != "tt"
+        || ns.is_some_and(|uri| uri != TT && !dfxp(uri.strip_suffix('#').unwrap_or(uri)))
+    {
         return None;
     }
     // Image-based IMSC can contain no text. Do not treat those samples
@@ -294,6 +302,30 @@ fn document(input: &str, end: Option<u64>) -> Option<Vec<Cue>> {
 #[cfg(test)]
 mod tests {
     use crate::captions::{MAX_CUE_BYTES, MAX_CUES, parse};
+
+    #[test]
+    fn dfxp_namespaces_keep_frames_styles_and_regions() {
+        for month in ["04", "10"] {
+            let base = format!("http://www.w3.org/2006/{month}/ttaf1");
+            for suffix in ["", "#"] {
+                for style in ["style", "styling"] {
+                    let xml = format!(
+                        r#"<tt xmlns="{base}{suffix}" xmlns:p="{base}#parameter"
+                      xmlns:s="{base}#{style}" p:frameRate="24">
+                      <head><layout><region xml:id="a" s:origin="10% 20%" s:extent="70% 25%"/></layout></head>
+                      <body><p region="a" begin="12f" dur="24f" s:fontWeight="bold"
+                      s:fontStyle="italic">Old</p></body></tt>"#
+                    );
+                    let cues = parse(&xml).unwrap();
+                    let cue = &cues[0];
+                    assert_eq!((cue.start, cue.end), (0.5, 1.5));
+                    assert_eq!(cue.styles[0].flags, 3);
+                    assert_eq!(cue.placement.unwrap().x, 0.1);
+                }
+            }
+        }
+        assert!(parse(r#"<tt xmlns="http://www.w3.org/2006/10/ttaf1x"><body><p dur="1s">X</p></body></tt>"#).is_none());
+    }
 
     #[test]
     fn parallel_intervals_are_relative_and_clipped() {

@@ -1,7 +1,7 @@
 //! TTML2 §10.4.4.2. Resolve local references once, in declaration order.
 //! Only bounded placement and known decorations can reach the renderer.
 use super::{
-    Context, STYLE,
+    Context, STYLE, dfxp,
     layout::{Block, Layout},
 };
 use crate::captions::Placement;
@@ -29,7 +29,17 @@ impl Properties {
     }
 
     fn inline(&mut self, node: Node<'_, '_>) {
-        for a in node.attributes().filter(|a| a.namespace() == Some(STYLE)) {
+        let styling = |uri: &str| {
+            uri == STYLE
+                || uri
+                    .strip_suffix("#style")
+                    .or_else(|| uri.strip_suffix("#styling"))
+                    .is_some_and(dfxp)
+        };
+        for a in node
+            .attributes()
+            .filter(|a| a.namespace().is_some_and(styling))
+        {
             match (a.name(), a.value()) {
                 ("fontWeight", "bold") => self.bold = Some(true),
                 ("fontWeight", "normal") => self.bold = Some(false),

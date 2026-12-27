@@ -1,6 +1,6 @@
 //! TTML2 §I.2.2 media time. Use one scale for the document so that
 //! adding two frame offsets gives the same boundary as one longer offset.
-use super::{LIMIT, SECOND, TT};
+use super::{LIMIT, SECOND, dfxp};
 use roxmltree::Node;
 
 const PARAMETER: &str = "http://www.w3.org/ns/ttml#parameter";
@@ -45,7 +45,7 @@ fn positive(text: &str) -> Option<u64> {
 impl Clock {
     pub(super) fn read(root: Node<'_, '_>) -> Option<Self> {
         // Preserve the restricted clock syntax of unnamespaced sidecars.
-        if root.tag_name().namespace() != Some(TT) {
+        if root.tag_name().namespace().is_none() {
             return Some(Self {
                 units: 1,
                 nominal: 0,
@@ -54,7 +54,13 @@ impl Clock {
                 tick: 0,
             });
         }
-        let attr = |name| root.attribute((PARAMETER, name));
+        let parameter =
+            |uri: &str| uri == PARAMETER || uri.strip_suffix("#parameter").is_some_and(dfxp);
+        let attr = |name: &str| {
+            root.attributes()
+                .find(|a| a.name() == name && a.namespace().is_some_and(parameter))
+                .map(|a| a.value())
+        };
         let nominal = positive(attr("frameRate").unwrap_or("30"))?;
         let subdivisions = positive(attr("subFrameRate").unwrap_or("1"))?;
         let mut ratio = attr("frameRateMultiplier")
