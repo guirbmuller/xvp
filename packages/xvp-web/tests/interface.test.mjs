@@ -12,7 +12,7 @@ const load = (name) => server.ssrLoadModule(`/packages/xvp-web/src/ui/${name}.ts
 const { bufferTrack } = await load('buffer')
 const { clock } = await load('clock')
 const { Edge } = await load('edge')
-const { readCues } = await load('cues')
+const { chapterTitle, readCues } = await load('cues')
 const { Level } = await load('level')
 const { fitting, heights, nameOf } = await load('media')
 const { languageName, noted, shortNames } = await load('subtitles')
@@ -128,6 +128,16 @@ test('chapter files may have names, settings, comments and Windows line ends', (
     { start: 3600, end: 3601, text: 'One hour\nlater' },
   ])
   assert.deepEqual(readCues('not a file of cues'), [])
+})
+
+test('chapter titles use WebVTT text, while pictures keep their addresses', () => {
+  assert.equal(chapterTitle('Tom &amp; Jerry'), 'Tom & Jerry')
+  assert.equal(chapterTitle('<c.loud>The <i>Sea</i></c>'), 'The Sea')
+  assert.equal(chapterTitle('AT&T and 1 < 2'), 'AT&T and 1 < 2')
+  assert.equal(chapterTitle('&lt;b&gt;&nbsp;&lrm;&rlm;'), '<b>\u00a0\u200e\u200f')
+  assert.equal(chapterTitle('<v Ada>Hi <00:00.750>&amp;lt;</v>'), 'Hi &lt;')
+  const image = 'https://a.test/sheet.jpg?x=1&y=2#xywh=0,0,80,60'
+  assert.equal(readCues('00:00.000 --> 00:10.000\n' + image)[0].text, image)
 })
 
 test('the size follows the player, and what the browser knows of the connection', () => {

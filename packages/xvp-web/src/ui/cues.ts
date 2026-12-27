@@ -25,3 +25,22 @@ export function readCues(file: string): Cue[] {
   }
   return cues
 }
+
+const escapes: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  nbsp: '\u00a0',
+  lrm: '\u200e',
+  rlm: '\u200f',
+}
+
+/** Only chapter names use cue markup. A timeline picture is a URL. */
+export function chapterTitle(text: string): string {
+  return text
+    .replace(
+      /<\/?(?:c|i|b|u|ruby|rt|v|lang)(?:\.[^\s<>]+)?(?:[ \t][^<>]*)?>|<(?:\d+:)?\d\d:\d\d\.\d{3}>/g,
+      '',
+    )
+    .replace(/&(amp|lt|gt|nbsp|lrm|rlm);/g, (_, name) => escapes[name]!)
+}
