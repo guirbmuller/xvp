@@ -85,6 +85,10 @@ fn detect(line: &str) -> Option<Format> {
     } else if starts("#:#:#.# #:#:#.#") || starts("@# @#") {
         Format::JacoSub
     } else if starts("#:#:#:") || starts("#:#:# ") || starts("#:#:#=") {
+        // A malformed SubRip range is not a line of VPlayer text.
+        if scan(line, "#:#:#:#").is_some_and(|(_, rest)| rest.trim_start().starts_with("-->")) {
+            return None;
+        }
         Format::VPlayer
     } else if starts("-->> #") {
         Format::AqTitle

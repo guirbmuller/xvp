@@ -207,18 +207,27 @@ fn placement<'a>(
 }
 
 fn timestamp(value: &str) -> Option<f64> {
+    cue_time(value, false)
+}
+
+fn cue_time(value: &str, subrip: bool) -> Option<f64> {
     // Some tools write whole seconds without a fraction.
     let value = value.trim();
     let (whole, fraction) = value.split_once([',', '.']).unwrap_or((value, "0"));
+    let field = |s: &str| {
+        let digits = if subrip { s.trim() } else { s };
+        digits.parse::<u32>().ok()
+    };
+    let fraction = if subrip { fraction.trim() } else { fraction };
     let mut fields = whole.rsplit(':');
-    let seconds = fields.next()?.parse::<u32>().ok()?;
-    let minutes = fields.next()?.parse::<u32>().ok()?;
-    let hours = fields.next().unwrap_or("0").parse::<u32>().ok()?;
+    let seconds = field(fields.next()?)?;
+    let minutes = field(fields.next()?)?;
+    let hours = field(fields.next().unwrap_or("0"))?;
     if fields.next().is_some()
         || hours > 999
         || minutes >= 60
         || seconds >= 60
-        || !(1..=3).contains(&fraction.len())
+        || !(1..=if subrip { 4 } else { 3 }).contains(&fraction.len())
         || !fraction.bytes().all(|c| c.is_ascii_digit())
     {
         return None;
@@ -379,11 +388,13 @@ fn parse_events<T>(
                 .take_while(|s| !s.trim().is_empty())
                 .collect::<Vec<_>>()
                 .join("\n");
-            (
-                timestamp(start),
-                end.split_whitespace().next().and_then(timestamp),
-                markup::parse(&body, false),
-            )
+            let stop = if vtt {
+                end.split_whitespace().next().and_then(timestamp)
+            } else {
+                // Some SubRip files also carry coordinates after the time.
+                cue_time(end, true).or_else(|| end.split_whitespace().next().and_then(timestamp))
+            };
+            (cue_time(start, !vtt), stop, markup::parse(&body, false))
         } else {
             continue;
         };
@@ -563,6 +574,26 @@ mod tests {
     fn a_missing_fraction_means_a_whole_second() {
         let cues = parse("1\n00:00:01 --> 00:00:03\nx").unwrap();
         assert_eq!((cues[0].start, cues[0].end), (1., 3.));
+    }
+
+    #[test]
+    fn subrip_times_with_spaces_and_four_digits() {
+        for line in [
+            "00: 00: 01, 000 --> 00: 00: 02, 000",
+            "00:00:01,0000 --> 00:00:02,0000",
+        ] {
+            let cues = parse(&format!("1\n{line}\nOne")).unwrap();
+            assert_eq!(cues.len(), 1);
+            assert_eq!((cues[0].start, cues[0].end), (1., 2.));
+        }
+        let cues = parse("00:00:01,1234 --> 00:00:02,5\nOne").unwrap();
+        assert_eq!((cues[0].start, cues[0].end), (1.1234, 2.5));
+        let vtt = parse("WEBVTT\n\n00:01.000 --> 00:02.000 line:0 align:start\nOne").unwrap();
+        assert_eq!(vtt[0].placement.unwrap().line, Some(0));
+        assert!(parse("nothing --> here\nOne").is_none());
+        assert!(parse("00:00:01,000 -> 00:00:02,000\nOne").is_none());
+        assert!(parse("00:00:01:000 --> 00:00:02:000\nOne").is_none());
+        assert!(parse("WEBVTT\n\n00:01.0000 --> 00:02.0000\nOne").is_none());
     }
 
     #[test]
