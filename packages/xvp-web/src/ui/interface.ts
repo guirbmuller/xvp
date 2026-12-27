@@ -63,6 +63,7 @@ export class Interface {
   private readonly commands: Commands
   private readonly touch = matchMedia(TOUCH)
   private readonly life = new AbortController()
+  private page?: AbortController
 
   private words = new Words('en')
   private keys = 'inside'
@@ -375,7 +376,7 @@ export class Interface {
 
     const key = (event: KeyboardEvent) => this.key(event)
     element.addEventListener('keydown', key, { signal })
-    addEventListener('keydown', key, { signal })
+    this.followPage()
   }
 
   /** Follow the size of the player, its place on the page, and the page itself. */
@@ -415,9 +416,20 @@ export class Interface {
     // Safari puts a button of its own over an iPad's fullscreen.
     const { vendor, maxTouchPoints } = navigator
     view.stage.classList.toggle('ipad', vendor.startsWith('Apple') && maxTouchPoints > 1)
-    document.addEventListener('visibilitychange', () => this.hidden(), { signal })
+  }
+
+  /** These listeners belong to the page that currently hosts the element. */
+  followPage() {
+    this.page?.abort()
+    this.page = new AbortController()
+    const { signal } = this.page
+    this.full.followPage(signal)
+    const doc = this.element.ownerDocument
+    const win = doc.defaultView
+    doc.addEventListener('visibilitychange', () => this.hidden(), { signal })
+    win?.addEventListener('keydown', (event) => this.key(event), { signal })
     // The browser can keep the page, and show it again much later.
-    addEventListener('pagehide', () => this.media.pause(), { signal })
+    win?.addEventListener('pagehide', () => this.media.pause(), { signal })
   }
 
   /** Place the controls for a mouse or for a thumb. A player of one line has no room for the
@@ -444,7 +456,7 @@ export class Interface {
    * nobody misses a silent one. */
   private hidden() {
     const { media, level, touch } = this
-    if (!document.hidden) {
+    if (!this.element.ownerDocument.hidden) {
       if (this.waiting) media.play()
       this.waiting = false
       return
@@ -459,7 +471,7 @@ export class Interface {
     const { view, element, keys } = this
     const inside = event.composedPath().includes(element)
     // The listener of the window hears every key a second time.
-    if (inside === (event.currentTarget === window)) return
+    if (inside === (event.currentTarget === element.ownerDocument.defaultView)) return
     if (keys === 'none' || (!inside && keys !== 'page') || this.bare) return
     if (view.shortcuts.open || this.media.stage === 'empty') return
     if (!inside && (event.target as Element).closest?.('dialog, [role="dialog"]')) return
@@ -964,6 +976,7 @@ export class Interface {
     this.tips.hide()
     this.menu.destroy()
     this.full.close()
+    this.page?.abort()
     this.life.abort()
     this.song.close()
     this.engine.close()

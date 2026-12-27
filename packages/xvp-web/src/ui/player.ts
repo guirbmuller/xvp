@@ -119,7 +119,7 @@ export type PlayerElementEventMap = Omit<HTMLElementEventMap, keyof Events> & {
 
 // A server can import this file. It has no elements.
 const Base = (globalThis.HTMLElement ?? class {}) as typeof HTMLElement
-let sheet: CSSStyleSheet | undefined
+const sheets = new WeakMap<Document, CSSStyleSheet>()
 
 /** Whether two descriptions of the markup name the same title. */
 const same = (a: PlayerItem, b?: PlayerItem) =>
@@ -333,10 +333,19 @@ export class XvpPlayerElement extends Base {
 
   /** The browser calls this when the element enters a page. It builds the interface. */
   connectedCallback(): void {
-    if (this.#interface) return
+    const doc = this.ownerDocument
+    const win = doc.defaultView
+    if (!win) return
+    let sheet = sheets.get(doc)
     if (!sheet) {
-      sheet = new CSSStyleSheet()
+      sheet = new win.CSSStyleSheet()
       sheet.replaceSync(css)
+      sheets.set(doc, sheet)
+    }
+    this.shadowRoot!.adoptedStyleSheets = [sheet]
+    if (this.#interface) {
+      this.#interface.followPage()
+      return
     }
     if (this.hasAttribute('muted')) this.#level.silence(true)
     this.#interface = new Interface(
@@ -345,7 +354,6 @@ export class XvpPlayerElement extends Base {
       this.#level,
       (name) => (this.#internals!.ariaLabel = name),
     )
-    this.shadowRoot!.adoptedStyleSheets = [sheet]
     this.shadowRoot!.replaceChildren(this.#interface.view.stage)
     this.#interface.settings.setRepeat(this.hasAttribute('loop') ? 'all' : 'off')
     // The children of a page that still loads arrive later.

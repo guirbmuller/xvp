@@ -12,7 +12,8 @@ function selector(element: Element): string {
 }
 
 /** The bars of the page that touch the top or the bottom of the window, as a selector. */
-function bars() {
+function bars(document: Document) {
+  const { innerWidth, innerHeight } = document.defaultView!
   const found = [2, innerHeight - 2].map((y) => {
     let element = document.elementFromPoint(innerWidth / 2, y)
     while (element && !/fixed|sticky/.test(getComputedStyle(element).position))
@@ -27,7 +28,7 @@ function bars() {
  * Only the root or the body scrolls a page. The other one would become a scroller of its own,
  * and bars that stick to the window would lose their place.
  */
-function behind(others: string) {
+function behind(document: Document, others: string) {
   const { overflow } = getComputedStyle(document.documentElement)
   const all = [':root', 'body', others].filter(Boolean).join()
   return (color: string) =>
@@ -39,11 +40,17 @@ function behind(others: string) {
 /** Fullscreen, or the whole page on an iPhone, which has none for page elements. */
 export class Fullscreen {
   /** Whether the page gives its place instead. In a frame that would change nothing. */
-  private readonly fills =
-    !document.fullscreenEnabled &&
-    window === window.top &&
-    matchMedia('(pointer: coarse)').matches &&
-    'showPopover' in HTMLElement.prototype
+  private get fills() {
+    const doc = this.stage.ownerDocument
+    const win = doc.defaultView
+    return (
+      !!win &&
+      !doc.fullscreenEnabled &&
+      win === win.top &&
+      win.matchMedia('(pointer: coarse)').matches &&
+      'showPopover' in win.HTMLElement.prototype
+    )
+  }
   private sheet?: CSSStyleSheet
   private behind?: ReturnType<typeof behind>
   /** Whether a turn of the device started it. A turn back ends it. */
@@ -70,12 +77,16 @@ export class Fullscreen {
       },
       { signal },
     )
+  }
+
+  followPage(signal: AbortSignal) {
     // A phone that turns to a wide picture wants to see it large.
-    screen.orientation?.addEventListener?.('change', () => this.turn(), { signal })
+    const orientation = this.stage.ownerDocument.defaultView?.screen.orientation
+    orientation?.addEventListener?.('change', () => this.turn(orientation), { signal })
   }
 
   get available() {
-    return document.fullscreenEnabled || this.fills
+    return this.stage.ownerDocument.fullscreenEnabled || this.fills
   }
   /** Whether it fills the page instead of the screen. */
   get filled() {
@@ -91,7 +102,8 @@ export class Fullscreen {
   async leave() {
     this.turned = false
     if (this.sheet) await this.shrink()
-    else if (this.stage.matches(':fullscreen')) await document.exitFullscreen().catch(() => {})
+    else if (this.stage.matches(':fullscreen'))
+      await this.stage.ownerDocument.exitFullscreen().catch(() => {})
   }
   private async enter() {
     if (this.fills) return this.fill()
@@ -100,13 +112,18 @@ export class Fullscreen {
     } catch {
       return this.options.failed()
     }
-    const orientation = screen.orientation as Orientation | undefined
-    if (this.options.wide() && !this.turned && matchMedia('(pointer: coarse)').matches)
+    const orientation = this.stage.ownerDocument.defaultView?.screen.orientation as
+      Orientation | undefined
+    if (
+      this.options.wide() &&
+      !this.turned &&
+      this.stage.ownerDocument.defaultView?.matchMedia('(pointer: coarse)').matches
+    )
       await orientation?.lock?.('landscape').catch(() => {})
   }
 
-  private turn() {
-    const wide = screen.orientation.type.startsWith('landscape')
+  private turn(orientation: ScreenOrientation) {
+    const wide = orientation.type.startsWith('landscape')
     if (wide && !this.on && this.options.follows()) {
       this.turned = true
       void this.enter()
@@ -120,9 +137,10 @@ export class Fullscreen {
    */
   private async fill() {
     const { stage } = this
-    const sheet = (this.sheet = new CSSStyleSheet())
-    const others = bars()
-    this.behind = behind(others)
+    const document = stage.ownerDocument
+    const sheet = (this.sheet = new document.defaultView!.CSSStyleSheet())
+    const others = bars(document)
+    this.behind = behind(document, others)
     sheet.replaceSync(this.behind('background:#000!important'))
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
     this.options.changed()
@@ -138,6 +156,7 @@ export class Fullscreen {
     this.sheet = undefined
     // The page gets its own colors back while the player still covers it.
     sheet?.replaceSync(this.behind!(''))
+    const document = stage.ownerDocument
     const blank = document.createElement('div')
     blank.id = 'blank'
     blank.popover = 'manual'

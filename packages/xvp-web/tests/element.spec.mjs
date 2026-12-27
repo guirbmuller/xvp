@@ -1131,3 +1131,58 @@ test('on a phone the first touch plays, and nothing small is in the way', async 
     await page.close()
   }
 })
+
+test('a player takes its styles and keyboard to another document and back', async ({ page }) => {
+  // The markup that place() installs in every frame would nest the frame inside itself.
+  await page.goto('/')
+  await page.evaluate((url) => {
+    document.body.innerHTML = `
+      <xvp-player muted keys="page" style="display:block;width:640px;height:360px" src="${url}/a.mp4"></xvp-player>
+      <iframe width="650" height="380" allowfullscreen></iframe>`
+  }, host.url)
+  await toggle(page)
+  await expect.poll(() => state(page)).toBe('playing')
+  const player = await page.locator('xvp-player').elementHandle()
+  const engine = await player.evaluateHandle((el) => el.player)
+  const shared = await player.evaluate((el) => {
+    const other = document.createElement('xvp-player')
+    document.body.append(other)
+    const same = el.shadowRoot.adoptedStyleSheets[0] === other.shadowRoot.adoptedStyleSheets[0]
+    other.remove()
+    return same
+  })
+  expect(shared).toBe(true)
+  for (const inside of [true, false]) {
+    await player.evaluate((el, toFrame) => {
+      const doc = toFrame ? document.querySelector('iframe').contentDocument : document
+      doc.body.append(el)
+      doc.body.tabIndex = -1
+      doc.body.focus()
+    }, inside)
+    const target = inside ? page.frameLocator('iframe') : page
+    const moved = target.locator('xvp-player')
+    await expect(moved.locator('#stage')).toBeVisible()
+    await expect.poll(() => moved.evaluate((el) => el.state)).toBe('playing')
+    expect(
+      await player.evaluate(
+        (el, initial) =>
+          el.player === initial &&
+          el.shadowRoot.adoptedStyleSheets[0] instanceof el.ownerDocument.defaultView.CSSStyleSheet,
+        engine,
+      ),
+    ).toBe(true)
+    await expect(target.locator('body')).toBeFocused()
+    await page.keyboard.press('k')
+    await expect.poll(() => moved.evaluate((el) => el.state)).toBe('paused')
+    if (await moved.evaluate((el) => el.ownerDocument.fullscreenEnabled)) {
+      await moved.locator('#play').press('f')
+      await expect
+        .poll(() => moved.evaluate((el) => el.ownerDocument.fullscreenElement === el))
+        .toBe(true)
+      await moved.locator('#play').press('f')
+      await expect.poll(() => moved.evaluate((el) => el.ownerDocument.fullscreenElement)).toBeNull()
+    }
+    await moved.locator('#play').press('k')
+    await expect.poll(() => moved.evaluate((el) => el.state)).toBe('playing')
+  }
+})
