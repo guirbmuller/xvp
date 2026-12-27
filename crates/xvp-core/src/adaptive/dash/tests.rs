@@ -244,6 +244,44 @@ fn live_periods_keep_absolute_time_and_share_one_window() {
 }
 
 #[test]
+fn zero_length_periods_do_not_move_the_boundary() {
+    let xml = sample(r#"<SegmentTemplate duration="1" media="$Number$.m4s"/>"#);
+    let tracks = xml
+        .split_once("<Period>")
+        .unwrap()
+        .1
+        .split_once("</Period>")
+        .unwrap()
+        .0;
+    let film = |slot: &str, start: &str| {
+        format!(
+            r#"<MPD mediaPresentationDuration="PT24S">
+      <Period duration="PT0S"/>
+      <Period duration="PT12S">{tracks}</Period>
+      {slot}
+      <Period start="{start}">{tracks}</Period>
+      <Period start="PT24S"/></MPD>"#
+        )
+    };
+    for slot in [
+        r#"<Period start="PT12S" duration="PT0S"/>"#.to_owned(),
+        format!(r#"<Period start="PT12S" duration="PT0S">{tracks}</Period>"#),
+        r#"<Period start="PT12S"/>"#.to_owned(),
+    ] {
+        let p = parse(&film(&slot, "PT12S")).unwrap();
+        assert_eq!(p.periods.len(), 2);
+        assert_eq!(p.periods[0].end, Some(seconds(12.)));
+        assert_eq!(p.periods[1].start, seconds(12.));
+        assert_eq!(p.duration, Some(seconds(24.)));
+        assert_eq!(p.periods[1].video[0].segments.len(), 12);
+    }
+    assert!(parse(r#"<MPD><Period duration="PT0S"/></MPD>"#).is_err());
+    let slot = r#"<Period start="PT12.001S" duration="PT0S"/>"#;
+    assert!(parse(&film(slot, "PT12.002S")).is_err());
+    assert!(parse(r#"<MPD><Period start="PT2S"/><Period start="PT1S"/></MPD>"#).is_err());
+}
+
+#[test]
 fn consecutive_periods_infer_durations() {
     let xml = sample(r#"<SegmentTemplate duration="1" media="$Number$.m4s"/>"#);
     let period = xml

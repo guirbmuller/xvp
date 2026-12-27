@@ -1158,14 +1158,19 @@ pub fn parse_at(
             .map(time)
             .transpose()?
             .map(|d| d + start);
-        boundary = declared.or(until);
-        if boundary.is_some_and(|end| end <= start)
+        let end = declared.or(until);
+        if end.is_some_and(|end| end < start)
             || declared
                 .zip(until)
                 .is_some_and(|(a, b)| !a.is_near(b, ROUNDING))
         {
             return Err("Inconsistent DASH period duration.");
         }
+        // Ignore empty ad slots without moving the previous period's boundary.
+        if end == Some(start) {
+            continue;
+        }
+        boundary = end;
         if boundary.is_none() && (!live || periods.peek().is_some()) {
             return Err("Missing DASH duration.");
         }
