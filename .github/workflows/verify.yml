@@ -25,8 +25,8 @@ jobs:
           java -version
           gradle --version
           ls "$ANDROID_HOME/ndk" "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
-          if [[ ! -d "$ANDROID_HOME/ndk/29.0.14206865" || ! -d "$ANDROID_HOME/platforms/android-37" || ! -d "$ANDROID_HOME/build-tools/36.0.0" ]]; then
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0" "ndk;29.0.14206865" </dev/null
+          if [[ ! -d "$ANDROID_HOME/ndk/29.0.14206865" || ! -d "$ANDROID_HOME/platforms/android-37.0" || ! -d "$ANDROID_HOME/build-tools/36.0.0" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" "ndk;29.0.14206865" </dev/null
           fi
           sudo apt-get update -q
           sudo apt-get install -qy meson nasm
