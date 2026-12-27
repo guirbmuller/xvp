@@ -904,6 +904,13 @@ impl Engine {
                 }
             }
         } else {
+            let start = text.trim_start_matches('\u{feff}').trim_start();
+            if crate::adaptive::is_page(start) {
+                return Err(Error::Media("The address leads to a web page."));
+            }
+            if !start.starts_with('<') {
+                return Err(Error::Media("Expected a streaming manifest."));
+            }
             let date = self.date;
             let elapsed = |from: &str| Some(date.at(now)? - hls::date(from)?);
             let manifest = dash::parse_at(&text, self.preferences.licences, elapsed);

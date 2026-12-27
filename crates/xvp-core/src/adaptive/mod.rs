@@ -13,6 +13,15 @@ pub use shape::Shape;
 use crate::{language::parts, time::Time};
 use std::{sync::Arc, time::Duration};
 
+/// A hotel may return a login page at the address of a film.
+pub(crate) fn is_page(start: &str) -> bool {
+    ["<!doctype html", "<html"].iter().any(|name| {
+        start
+            .get(..name.len())
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(name))
+    })
+}
+
 /// A manifest can describe many more segments than its text size suggests.
 pub const MAX_SEGMENTS: usize = 32_768;
 /// Addresses that a DASH manifest can list for all renditions together. A template costs

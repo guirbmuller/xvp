@@ -133,12 +133,7 @@ impl Known<'_> {
             let text = String::from_utf8_lossy(&head.body);
             let utf16 = matches!(head.body.get(..2), Some([0xff, 0xfe] | [0xfe, 0xff]));
             let start = text.trim_start_matches('\u{feff}').trim_start();
-            let is_page = |name: &str| {
-                let start = start.get(..name.len());
-                start.is_some_and(|start| start.eq_ignore_ascii_case(name))
-            };
-            if is_page("<!doctype html") || is_page("<html") {
-                // A hotel asks for the name of its guest like this.
+            if crate::adaptive::is_page(start) {
                 return Err(media("The address leads to a web page."));
             }
             if !(utf16 || start.starts_with("#EXTM3U") || start.starts_with('<')) {

@@ -1746,10 +1746,23 @@ fn smooth_streaming_media_still_says_how_to_read_it() {
 
 #[test]
 fn a_page_instead_of_a_manifest_is_refused() {
-    let mut host = Host::new(|_, _| Ok(8_000));
-    host.source = ("<html>Sign in</html>").into();
-    host.play();
-    assert!(matches!(host.error, Some(Error::Media(_))));
+    for (body, reason) in [
+        ("<html>Sign in</html>", "The address leads to a web page."),
+        (
+            "\u{feff}  <!DOCTYPE HTML>",
+            "The address leads to a web page.",
+        ),
+        (" <HTML>", "The address leads to a web page."),
+        ("", "Expected a streaming manifest."),
+        ("  ", "Expected a streaming manifest."),
+        (r#"{"error":403}"#, "Expected a streaming manifest."),
+        ("<MPD>", "Malformed DASH XML."),
+    ] {
+        let mut host = Host::new(|_, _| Ok(8_000));
+        host.source = body.into();
+        host.play();
+        assert_eq!(host.error, Some(Error::Media(reason)), "{body}");
+    }
     // Nor may a stream reach for files of the device.
     let mut host = Host::new(|_, _| Ok(8_000));
     host.source = "#EXTM3U\n#EXTINF:2,\nfile:///etc/passwd\n#EXT-X-ENDLIST".into();
