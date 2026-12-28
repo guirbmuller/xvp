@@ -130,6 +130,13 @@ class PlayerKeysTest {
 
     @Test fun traditionalChineseInTaiwan() = checkLanguage("zh-TW", "zh-Hant", "en", "zh-Hans", "zh-Hant")
 
+    @Test fun onlyTheTracksNameTheScript() = checkLanguage("zh-TW", "zh-Hant-TW", "en", "zh-Hant-HK", "zh-Hant-TW")
+
+    @Test fun onlyTheDeviceNamesTheScript() = checkLanguage("zh-Hant-TW", "zh-TW", "en", "zh-HK", "zh-TW")
+
+    @Test
+    fun theRegionCannotOverrideTheScript() = checkLanguage("zh-Hant-TW", "zh-Hant-HK", "en", "zh-Hans-TW", "zh-Hant-HK")
+
     @Test fun theSameRegionWins() = checkLanguage("pt-BR", "pt-BR", "en", "pt-PT", "pt-BR")
 
     @Test fun anotherRegionStillWorks() = checkLanguage("en-US", "en-GB", "ar", "en-GB")

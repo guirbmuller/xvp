@@ -157,7 +157,11 @@ internal class PlayerKeys(
             same.find { it.second == device }?.let { return it.first }
             if (same.isEmpty()) continue
             val wanted = script(device)
-            same.find { script(it.second) == wanted }?.let { return it.first }
+            val compatible = same.filter { script(it.second) == wanted }
+            if (device.country.isNotEmpty()) {
+                compatible.find { it.second.country == device.country }?.let { return it.first }
+            }
+            compatible.firstOrNull()?.let { return it.first }
         }
         return tracks.first()
     }
